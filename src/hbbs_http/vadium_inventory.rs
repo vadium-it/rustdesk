@@ -72,7 +72,7 @@ mod win {
                     RPC_C_IMP_LEVEL_IMPERSONATE,
                 },
                 SystemInformation::GetTickCount64,
-                Variant::VARIANT,
+                Variant::{VARIANT, VT_BSTR},
                 Wmi::{
                     IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator,
                     WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
@@ -228,8 +228,15 @@ mod win {
         Some(value)
     }
 
+    fn bstr(v: &VARIANT) -> Option<String> {
+        if v.vt() != VT_BSTR {
+            return None;
+        }
+        Some(unsafe { v.Anonymous.Anonymous.Anonymous.bstrVal.to_string() })
+    }
+
     fn text(row: &IWbemClassObject, name: &str) -> Option<String> {
-        let s = BSTR::try_from(&get(row, name)?).ok()?.to_string();
+        let s = bstr(&get(row, name)?)?;
         let s = s.trim();
         (!s.is_empty()).then(|| s.to_owned())
     }
@@ -239,7 +246,7 @@ mod win {
         let v = get(row, name)?;
         i64::try_from(&v)
             .ok()
-            .or_else(|| BSTR::try_from(&v).ok()?.to_string().trim().parse().ok())
+            .or_else(|| bstr(&v)?.trim().parse().ok())
     }
 
     fn put(out: &mut Map<String, Value>, key: &str, value: Option<String>) {
