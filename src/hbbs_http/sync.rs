@@ -124,6 +124,9 @@ async fn start_hbbs_sync_async() {
                     info_uploaded.uploaded = false;
                     *PRO.lock().unwrap() = false;
                 }
+                if info_uploaded.uploaded && super::vadium_inventory::refresh_due() {
+                    info_uploaded.uploaded = false;
+                }
                 // For Windows:
                 // We can't skip uploading sysinfo when the username is empty, because the username may
                 // always be empty before login. We also need to upload the other sysinfo info.
@@ -187,6 +190,9 @@ async fn start_hbbs_sync_async() {
                     let note = Config::get_option(keys::OPTION_PRESET_NOTE);
                     if !note.is_empty() {
                         v[keys::OPTION_PRESET_NOTE] = json!(note);
+                    }
+                    if let Some(inventory) = super::vadium_inventory::collect().await {
+                        v["vadium"] = inventory;
                     }
                     let v = v.to_string();
                     let mut hash = "".to_owned();
