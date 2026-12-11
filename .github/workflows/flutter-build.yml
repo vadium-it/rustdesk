@@ -572,11 +572,16 @@ jobs:
         # is x64 / ARM64; the produced Package.msi is globbed since its bin/<platform>/ dir varies.
         if: env.UPLOAD_ARTIFACT == 'true'
         run: |
+          # VADIUM: preprocess.py looks for <app-name>.exe in the dist; the later template step expects rustdesk.exe again.
+          Rename-Item ./rustdesk/rustdesk.exe VADIUM-Remote.exe
           pushd ./res/msi
-          python preprocess.py --arp -d ../../rustdesk --app-name "VADIUM Remote" # VADIUM
+          python preprocess.py --arp -d ../../rustdesk --app-name "VADIUM-Remote"
+          if ($LASTEXITCODE -ne 0) { throw "preprocess.py failed" }
           nuget restore msi.sln
           $msiPlatform = if ('${{ matrix.job.arch }}' -eq 'aarch64') { 'ARM64' } else { 'x64' }
           msbuild msi.sln -p:Configuration=Release -p:Platform=$msiPlatform /p:TargetVersion=Windows10
+          if ($LASTEXITCODE -ne 0) { throw "msbuild failed" }
+          Rename-Item ../../rustdesk/VADIUM-Remote.exe rustdesk.exe
           $msi = Get-ChildItem ./Package/bin/*/Release/en-us/Package.msi | Select-Object -First 1
           mv $msi.FullName ../../SignOutput/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.msi
           sha256sum ../../SignOutput/rustdesk-*.msi
