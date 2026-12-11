@@ -60,7 +60,7 @@ fn collect_blocking() -> Option<Value> {
 mod win {
     use serde_json::{json, Map, Value};
     use windows::{
-        core::{BSTR, HSTRING, VARIANT},
+        core::{BSTR, HSTRING},
         Win32::{
             Storage::FileSystem::{
                 GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDriveStringsW, GetVolumeInformationW,
@@ -72,6 +72,7 @@ mod win {
                     RPC_C_IMP_LEVEL_IMPERSONATE,
                 },
                 SystemInformation::GetTickCount64,
+                Variant::VARIANT,
                 Wmi::{
                     IWbemClassObject, IWbemLocator, IWbemServices, WbemLocator,
                     WBEM_FLAG_FORWARD_ONLY, WBEM_FLAG_RETURN_IMMEDIATELY, WBEM_INFINITE,
