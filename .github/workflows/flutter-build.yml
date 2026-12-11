@@ -243,6 +243,33 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # VADIUM: subosito v2.12.0 extracts with `unzip`, which newer Windows runner images lack.
+      - name: Provide unzip for flutter-action
+        shell: bash
+        run: |
+          if command -v unzip >/dev/null 2>&1; then exit 0; fi
+          bin="$RUNNER_TEMP/vadium-bin"
+          mkdir -p "$bin"
+          cat > "$bin/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          archive=""; dest="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) archive="$1"; shift ;;
+            esac
+          done
+          mkdir -p "$dest"
+          if command -v 7z >/dev/null 2>&1; then
+            7z x -y -bd -o"$dest" "$archive" >/dev/null
+          else
+            powershell -NoProfile -Command "Expand-Archive -Force -LiteralPath '$archive' -DestinationPath '$dest'"
+          fi
+          EOF
+          chmod +x "$bin/unzip"
+          echo "$bin" >> "$GITHUB_PATH"
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
