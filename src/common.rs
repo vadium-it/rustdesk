@@ -1317,7 +1317,8 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "https://admin.rustdesk.com".to_owned()
+    // VADIUM: prihlásenie, adresár, online stav a audit idú do portálu UNI.
+    "https://uni.vadium.sk/portal/rustdesk".to_owned()
 }
 
 #[inline]

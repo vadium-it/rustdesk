@@ -1,0 +1,22 @@
+# VADIUM Remote – zostavenie pre Windows (x64 + ARM64) z vetvy vadium/*.
+# Spúšťa sa ručne (Actions → VADIUM Remote Windows → Run workflow). Podpisovanie prebehne,
+# iba ak sú v repozitári nastavené tajomstvá podpisovania; bez nich vznikne nepodpísaný testovací build.
+name: VADIUM Remote Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload-tag:
+        description: "Tag vydania, ku ktorému sa nahrajú súbory"
+        type: string
+        default: "vadium-test"
+
+jobs:
+  build-windows:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: ${{ inputs.upload-tag }}
+      publish-update-metadata: false
+      vadium-windows-only: true
