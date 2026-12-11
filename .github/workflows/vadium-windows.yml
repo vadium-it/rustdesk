@@ -13,6 +13,9 @@ on:
 
 jobs:
   build-windows:
+    # Vnorené joby (SBOM, metadáta aktualizácií) deklarujú contents: write; pri VADIUM builde sa preskočia.
+    permissions:
+      contents: write
     uses: ./.github/workflows/flutter-build.yml
     secrets: inherit
     with:
