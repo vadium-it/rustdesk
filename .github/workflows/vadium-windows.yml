@@ -1,9 +1,11 @@
 # VADIUM Remote – zostavenie pre Windows (x64 + ARM64) z vetvy vadium/*.
-# Spúšťa sa ručne (Actions → VADIUM Remote Windows → Run workflow). Podpisovanie prebehne,
+# Spúšťa sa ručne (Actions → VADIUM Remote Windows → Run workflow) alebo nahraním do vetvy vadium-build. Podpisovanie prebehne,
 # iba ak sú v repozitári nastavené tajomstvá podpisovania; bez nich vznikne nepodpísaný testovací build.
 name: VADIUM Remote Windows
 
 on:
+  push:
+    branches: [vadium-build]
   workflow_dispatch:
     inputs:
       upload-tag:
@@ -20,6 +22,6 @@ jobs:
     secrets: inherit
     with:
       upload-artifact: true
-      upload-tag: ${{ inputs.upload-tag }}
+      upload-tag: ${{ inputs.upload-tag || 'vadium-test' }}
       publish-update-metadata: false
       vadium-windows-only: true
