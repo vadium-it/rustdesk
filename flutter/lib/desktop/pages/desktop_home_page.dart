@@ -294,6 +294,47 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final textColor = Theme.of(context).textTheme.titleLarge?.color;
     final showOneTime = model.approveMode != 'click' &&
         model.verificationMethod != kUsePermanentPassword;
+    // VADIUM Host: the permanent password is switched on only after UNI has stored it,
+    // so the window shows that state instead of a password.
+    if (bind.isIncomingOnly() &&
+        model.verificationMethod == kUsePermanentPassword) {
+      return Container(
+        margin: EdgeInsets.only(left: 20.0, right: 16, top: 13, bottom: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 2,
+              height: 52,
+              decoration: BoxDecoration(color: MyTheme.accent),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(left: 7),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      translate("Password"),
+                      style: TextStyle(
+                          fontSize: 14, color: textColor?.withOpacity(0.5)),
+                    ),
+                    Row(
+                      children: [
+                        Icon(Icons.check_circle,
+                            color: Colors.green, size: 18),
+                        const SizedBox(width: 6),
+                        Text('Prepojené s UNI, heslo je uložené',
+                            style: TextStyle(fontSize: 14)),
+                      ],
+                    ).marginOnly(top: 10, bottom: 6),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       margin: EdgeInsets.only(left: 20.0, right: 16, top: 13, bottom: 13),
       child: Row(
