@@ -1818,6 +1818,8 @@ copy /Y \"{tmp_path}\\{app_name} Tray.lnk\" \"%PROGRAMDATA%\\Microsoft\\Windows\
 chcp 65001
 md \"{path}\"
 {copy_exe}
+{rename_exe}
+{vadium_cert}
 reg add {subkey} /f
 reg add {subkey} /f /v DisplayIcon /t REG_SZ /d \"{display_icon}\"
 reg add {subkey} /f /v DisplayName /t REG_SZ /d \"{app_name}\"
@@ -1849,6 +1851,10 @@ copy /Y \"{tmp_path}\\Uninstall {app_name}.lnk\" \"{path}\\\"
         sleep = if debug { "timeout 300" } else { "" },
         dels = if debug { "" } else { &dels },
         copy_exe = copy_exe_cmd(&src_exe, &exe, &path)?,
+        // VADIUM: the packed build carries rustdesk.exe, but the service, shortcuts and the
+        // launch after install all point to <app name>.exe.
+        rename_exe = rename_exe_cmd(&src_exe, &path)?,
+        vadium_cert = vadium_cert_install_cmd(&path),
         import_config = get_import_config(&exe),
     );
     run_cmds(
@@ -1937,6 +1943,7 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
     {before_uninstall}
     {uninstall_printer_cmd}
     {uninstall_cert_cmd}
+    {vadium_cert}
     reg delete {subkey} /f
     {uninstall_amyuni_idd}
     if exist \"{path}\" rd /s /q \"{path}\"
@@ -1945,9 +1952,33 @@ fn get_uninstall(kill_self: bool, uninstall_printer: bool) -> ResultType<String>
     if exist \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\" del /f /q \"%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\{app_name} Tray.lnk\"
     ",
         before_uninstall=get_before_uninstall(kill_self)?,
+        vadium_cert = vadium_cert_uninstall_cmd(),
         uninstall_amyuni_idd=get_uninstall_amyuni_idd(),
         app_name = crate::get_app_name(),
     ))
+}
+
+// VADIUM: the VÁDIUM-IT code-signing certificate (Code Signing only, CA:FALSE) ships in the install
+// folder; trusting it lets Windows show VÁDIUM-IT as the publisher of our signed files.
+const VADIUM_CERT_FILE: &str = "vadium-codesign.cer";
+const VADIUM_CERT_THUMBPRINT: &str = "CF44E7BDF87D811B5C4B90AF0A02F1F4B90F9072";
+
+fn vadium_cert_install_cmd(path: &str) -> String {
+    format!(
+        "
+if exist \"{path}\\{VADIUM_CERT_FILE}\" certutil -f -addstore Root \"{path}\\{VADIUM_CERT_FILE}\"
+if exist \"{path}\\{VADIUM_CERT_FILE}\" certutil -f -addstore TrustedPublisher \"{path}\\{VADIUM_CERT_FILE}\"
+"
+    )
+}
+
+fn vadium_cert_uninstall_cmd() -> String {
+    format!(
+        "
+    certutil -delstore TrustedPublisher {VADIUM_CERT_THUMBPRINT}
+    certutil -delstore Root {VADIUM_CERT_THUMBPRINT}
+"
+    )
 }
 
 pub fn uninstall_me(kill_self: bool) -> ResultType<()> {
