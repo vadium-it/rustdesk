@@ -171,6 +171,7 @@ mod win {
             put(&mut out, "serial", text(&bios, "SerialNumber"));
             put(&mut out, "bios", text(&bios, "SMBIOSBIOSVersion"));
         }
+        put(&mut out, "arch", arch(&cimv2));
         out.insert("disk_errors_7d".into(), json!(disk_errors(&cimv2)));
 
         if let Ok(storage) = connect(&locator, "root\\Microsoft\\Windows\\Storage") {
@@ -247,6 +248,15 @@ mod win {
         i64::try_from(&v)
             .ok()
             .or_else(|| bstr(&v)?.trim().parse().ok())
+    }
+
+    // The x64 build also runs emulated on Windows on ARM, so the build target alone cannot tell ARM64 apart.
+    fn arch(cimv2: &IWbemServices) -> Option<String> {
+        let cpu = query(cimv2, "SELECT Architecture FROM Win32_Processor").into_iter().next();
+        if cpu.and_then(|c| number(&c, "Architecture")) == Some(12) {
+            return Some("aarch64".to_owned());
+        }
+        Some(std::env::consts::ARCH.to_owned())
     }
 
     fn put(out: &mut Map<String, Value>, key: &str, value: Option<String>) {
