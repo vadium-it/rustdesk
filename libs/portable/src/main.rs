@@ -283,7 +283,14 @@ fn main() -> Result<(), String> {
         }
         i += 1;
     }
-    let click_setup = args.is_empty() && arg_exe.to_lowercase().ends_with("install.exe");
+    // VADIUM: VADIUM-Remote-Host*.exe opens the installation right away, like *install.exe.
+    let exe_name = std::path::Path::new(&arg_exe)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    let click_setup = args.is_empty()
+        && (arg_exe.to_lowercase().ends_with("install.exe")
+            || (exe_name.starts_with("vadium-remote-host") && exe_name.ends_with(".exe")));
     #[cfg(windows)]
     let quick_support = args.is_empty() && win::is_quick_support_exe(&arg_exe);
     #[cfg(not(windows))]

@@ -1256,7 +1256,14 @@ pub fn get_full_name() -> String {
 }
 
 pub fn is_setup(name: &str) -> bool {
-    !config::is_disable_installation() && name.to_lowercase().ends_with("install.exe")
+    // VADIUM: VADIUM-Remote-Host*.exe opens the installation right away, like *install.exe.
+    let file_name = std::path::Path::new(name)
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    !config::is_disable_installation()
+        && (name.to_lowercase().ends_with("install.exe")
+            || (file_name.starts_with("vadium-remote-host") && file_name.ends_with(".exe")))
 }
 
 pub fn get_custom_rendezvous_server(custom: String) -> String {
