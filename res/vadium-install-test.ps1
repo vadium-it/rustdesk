@@ -28,6 +28,12 @@ function WaitFor([string]$what, [int]$seconds, [scriptblock]$test) {
     }
     Write-Host "  (čakanie na '$what' vypršalo po $seconds s)"
 }
+function RunWait([string]$file, [string]$args1, [int]$seconds) {
+    # Start-Process -Wait by čakal aj na procesy spustené inštalátorom (bežiaci VADIUM Remote) a test by zamrzol.
+    $p = Start-Process -FilePath $file -ArgumentList $args1 -PassThru
+    if (-not $p.WaitForExit($seconds * 1000)) { Write-Host "  ($file $args1 nedobehol do $seconds s, pokračujem kontrolami)" }
+    else { Write-Host "  ($file $args1 skončil s kódom $($p.ExitCode))" }
+}
 function HasCert([string]$store) { [bool](Get-ChildItem "Cert:\LocalMachine\$store" | Where-Object Thumbprint -eq $thumb) }
 function PathOf([string]$value) { ($value -replace '^"([^"]+)".*$', '$1') -replace ',\d+$', '' }
 
@@ -43,7 +49,7 @@ Set-ItemProperty $key DisplayIcon $exe
 Write-Host '== Inštalácia'
 $hostExe = Join-Path (Split-Path $Installer) 'VADIUM-Remote-Host.exe'
 Copy-Item $Installer $hostExe -Force
-Start-Process -FilePath $hostExe -ArgumentList '--silent-install' -Wait
+RunWait $hostExe '--silent-install' 300
 WaitFor 'služba beží' 300 { (Get-Service $app -ErrorAction Stop).Status -eq 'Running' -and (Test-Path $exe) }
 Start-Sleep -Seconds 10
 
@@ -61,7 +67,7 @@ Check 'odkaz v ponuke Štart' { Test-Path $startMenu }
 Write-Host '== Odinštalovanie (príkaz zo zoznamu aplikácií)'
 $uninstall = (Get-ItemProperty $key).UninstallString
 $uexe = PathOf $uninstall
-Start-Process -FilePath $uexe -ArgumentList '--uninstall' -Wait
+RunWait $uexe '--uninstall' 300
 WaitFor 'všetko odstránené' 180 { -not (Get-Service $app -ErrorAction SilentlyContinue) -and -not (Test-Path $dir) -and -not (Test-Path $key) }
 
 Check 'služba odstránená' { -not (Get-Service $app -ErrorAction SilentlyContinue) }
